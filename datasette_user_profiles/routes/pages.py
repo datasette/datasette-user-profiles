@@ -1,3 +1,5 @@
+import hashlib
+
 from pydantic import BaseModel
 
 from datasette import Response
@@ -159,6 +161,27 @@ async def profile_page(datasette, request, actor_id: str):
     )
 
 
+def _image_response(request, body: bytes, content_type: str) -> Response:
+    """Serve an avatar, or a 304 if the browser already has this version."""
+    etag = f'"{hashlib.sha256(body).hexdigest()}"'
+    headers = {
+        # private: access depends on the viewer's profile_access permission,
+        # so shared caches must not store the response
+        "Cache-Control": "private, max-age=3600, stale-while-revalidate=86400",
+        "ETag": etag,
+    }
+    # Proxies that compress responses turn the ETag into a weak one (W/"...")
+    known = {
+        tag.strip().removeprefix("W/")
+        for tag in request.headers.get("if-none-match", "").split(",")
+    }
+    if etag in known or "*" in known:
+        return Response(
+            body=b"", status=304, content_type=content_type, headers=headers
+        )
+    return Response(body=body, content_type=content_type, headers=headers)
+
+
 @router.GET("/-/profile/pic/(?P<actor_id>[^/]+)$")
 @check_permission()
 async def profile_pic(datasette, request, actor_id: str):
@@ -168,20 +191,13 @@ async def profile_pic(datasette, request, actor_id: str):
     # Try uploaded photo first
     row = (
         await internal_db.execute(
-            "SELECT photo, content_type, updated_at"
+            "SELECT photo, content_type"
             " FROM datasette_user_profile_photos WHERE actor_id = ?",
             [actor_id],
         )
     ).first()
     if row is not None:
-        return Response(
-            body=row["photo"],
-            content_type=row["content_type"],
-            headers={
-                "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
-                "ETag": f'"{hash(row["updated_at"])}"',
-            },
-        )
+        return _image_response(request, row["photo"], row["content_type"])
     # Fall back to generated icon avatar
     profile_row = (
         await internal_db.execute(
@@ -194,13 +210,7 @@ async def profile_pic(datasette, request, actor_id: str):
             profile_row["avatar_icon"], profile_row["avatar_color"]
         )
         if svg:
-            return Response(
-                body=svg,
-                content_type="image/svg+xml",
-                headers={
-                    "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
-                },
-            )
+            return _image_response(request, svg.encode("utf-8"), "image/svg+xml")
     return Response.text("Photo not found", status=404)
 
 

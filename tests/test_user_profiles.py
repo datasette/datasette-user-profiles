@@ -1,3 +1,5 @@
+import hashlib
+
 from datasette.app import Datasette
 import pytest
 
@@ -512,3 +514,87 @@ async def test_edit_page_exposes_editable_map():
     assert response.status_code == 200
     # The page_data JSON embedded in the page carries the editable map.
     assert '"email": false' in response.text or '"email":false' in response.text
+
+
+# --- Photo caching ---
+
+
+async def _set_photo(ds, photo):
+    await ds.get_internal_database().execute_write(
+        "INSERT OR REPLACE INTO datasette_user_profile_photos"
+        " (actor_id, photo, content_type) VALUES ('bob', ?, 'image/png')",
+        [photo],
+    )
+
+
+async def _set_icon(ds, color):
+    await ds.get_internal_database().execute_write(
+        "UPDATE datasette_user_profiles SET avatar_icon = 'star', avatar_color = ?"
+        " WHERE actor_id = 'bob'",
+        [color],
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path", ["/-/profile/pic/bob", "/-/api/user-profile/photo/bob"]
+)
+async def test_photo_is_not_stored_by_shared_caches(path):
+    # Anonymous request: Datasette 1.0a39+ replaces the plugin's Cache-Control
+    # header when the request has a cookie or an Authorization header
+    ds = Datasette(memory=True, config={"permissions": {"profile_access": True}})
+    await ds.invoke_startup()
+    await ds.get_internal_database().execute_write(
+        "INSERT INTO datasette_user_profiles (actor_id) VALUES ('bob')"
+    )
+    await _set_photo(ds, b"one")
+    response = await ds.client.get(path)
+    assert response.status_code == 200
+    assert response.content == b"one"
+    assert "private" in response.headers["cache-control"]
+    assert "public" not in response.headers["cache-control"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "setter,before,after,content_type",
+    [
+        (_set_photo, b"one", b"two", "image/png"),
+        (_set_icon, "#111111", "#222222", "image/svg+xml"),
+    ],
+)
+async def test_profile_pic_etag(setter, before, after, content_type):
+    ds = await _make_datasette()
+    await setter(ds, before)
+
+    async def get(**headers):
+        return await ds.client.get(
+            "/-/profile/pic/bob", cookies=_cookie(ds, "alice"), headers=headers
+        )
+
+    first = await get()
+    assert first.status_code == 200
+    assert "private" in first.headers["cache-control"]
+    # Derived from the content, so the same in every process
+    etag = f'"{hashlib.sha256(first.content).hexdigest()}"'
+    assert first.headers["etag"] == etag
+
+    for value in (etag, f"W/{etag}", f'"other", {etag}', "*"):
+        cached = await get(**{"If-None-Match": value})
+        assert cached.status_code == 304
+        assert cached.content == b""
+        assert cached.headers["etag"] == etag
+        assert cached.headers["content-type"].startswith(content_type)
+
+    await setter(ds, after)
+    changed = await get(**{"If-None-Match": etag})
+    assert changed.status_code == 200
+    assert changed.headers["etag"] != etag
+
+    # The permission check still comes first
+    denied = await ds.client.get(
+        "/-/profile/pic/bob",
+        cookies=_cookie(ds, "bob"),
+        headers={"If-None-Match": changed.headers["etag"]},
+    )
+    assert denied.status_code == 403

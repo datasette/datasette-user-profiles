@@ -295,6 +295,6 @@ async def api_get_photo(datasette, request, actor_id: str):
         return Response(
             body=row["photo"],
             content_type=row["content_type"],
-            headers={"Cache-Control": "max-age=300"},
+            headers={"Cache-Control": "private, max-age=300"},
         )
     return Response.text("Photo not found", status=404)
