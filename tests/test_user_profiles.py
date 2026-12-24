@@ -1,3 +1,5 @@
+import json
+
 from datasette.app import Datasette
 import pytest
 
@@ -512,3 +514,20 @@ async def test_edit_page_exposes_editable_map():
     assert response.status_code == 200
     # The page_data JSON embedded in the page carries the editable map.
     assert '"email": false' in response.text or '"email":false' in response.text
+
+
+# --- base_url ---
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("base_url,base_path", [("/", ""), ("/data/", "/data")])
+@pytest.mark.parametrize(
+    "path", ["/-/profiles/", "/-/profile/alice", "/-/user-profile/edit"]
+)
+async def test_pages_include_base_path(base_url, base_path, path):
+    ds = await _make_datasette()
+    ds._settings["base_url"] = base_url
+    response = await ds.client.get(path, cookies=_cookie(ds, "alice"))
+    assert response.status_code == 200
+    page_data = response.text.split('id="pageData">')[1].split("</script>")[0]
+    assert json.loads(page_data)["base_path"] == base_path

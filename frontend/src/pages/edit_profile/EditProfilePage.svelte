@@ -6,8 +6,9 @@
   import AvatarDialog, { type AvatarDraft } from "./AvatarDialog.svelte";
   import AvatarPreview from "./AvatarPreview.svelte";
 
-  const client = createClient<paths>({ baseUrl: "/" });
   const pageData = loadPageData<EditProfilePageData>();
+  const basePath = pageData.base_path;
+  const client = createClient<paths>({ baseUrl: basePath });
   const profile = pageData.profile;
 
   // Which fields this deployment allows users to edit. A field is editable
@@ -29,7 +30,7 @@
   const letter = (profile.display_name || profile.actor_id).charAt(0).toUpperCase();
 
   const photoUrl = (bust = false) =>
-    `/-/api/user-profile/photo/${encodeURIComponent(profile.actor_id)}` +
+    `${basePath}/-/api/user-profile/photo/${encodeURIComponent(profile.actor_id)}` +
     (bust ? `?t=${Date.now()}` : "");
 
   // Whether the server currently has a photo stored for this user
@@ -263,9 +264,9 @@
   {/if}
 
   <div class="view-link">
-    <a href="/-/profile/{encodeURIComponent(profile.actor_id)}">View your profile</a>
+    <a href="{basePath}/-/profile/{encodeURIComponent(profile.actor_id)}">View your profile</a>
     &middot;
-    <a href="/-/profiles/">All profiles</a>
+    <a href="{basePath}/-/profiles/">All profiles</a>
   </div>
 </main>
 

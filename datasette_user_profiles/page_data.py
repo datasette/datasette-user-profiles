@@ -25,15 +25,21 @@ class ProfileSectionData(BaseModel):
     icon: str | None = None
 
 
+class PageData(BaseModel):
+    # The base_url setting without its trailing slash, so "" by default.
+    # Goes before every "/-/..." URL the frontend builds.
+    base_path: str
+
+
 # /-/profile/<actor_id> — public profile view
-class ProfilePageData(BaseModel):
+class ProfilePageData(PageData):
     profile: UserProfile
     is_own_profile: bool = False
     sections: list[ProfileSectionData] = []
 
 
 # /-/user-profile/edit — edit your own profile
-class EditProfilePageData(BaseModel):
+class EditProfilePageData(PageData):
     profile: UserProfile
     avatar_icon_choices: list[str] = []
     avatar_color_choices: dict[str, str] = {}
@@ -43,7 +49,7 @@ class EditProfilePageData(BaseModel):
 
 
 # /-/profiles/ — list all profiles
-class ProfilesPageData(BaseModel):
+class ProfilesPageData(PageData):
     profiles: list[UserProfile] = []
     has_own_profile: bool = False
     current_actor_id: str | None = None
