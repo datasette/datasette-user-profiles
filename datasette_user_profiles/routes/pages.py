@@ -106,6 +106,7 @@ async def profiles_page(datasette, request):
         page_title="Profiles",
         entrypoint="src/pages/profiles/index.ts",
         page_data=ProfilesPageData(
+            base_path=datasette.urls.path("/").rstrip("/"),
             profiles=profiles,
             has_own_profile=any(p.actor_id == current_actor_id for p in profiles),
             current_actor_id=current_actor_id,
@@ -152,6 +153,7 @@ async def profile_page(datasette, request, actor_id: str):
         page_title=page_title,
         entrypoint="src/pages/profile/index.ts",
         page_data=ProfilePageData(
+            base_path=datasette.urls.path("/").rstrip("/"),
             profile=profile,
             is_own_profile=is_own,
             sections=sections,
@@ -225,6 +227,7 @@ async def edit_profile_page(datasette, request):
         page_title="Edit Profile",
         entrypoint="src/pages/edit_profile/index.ts",
         page_data=EditProfilePageData(
+            base_path=datasette.urls.path("/").rstrip("/"),
             profile=profile,
             avatar_icon_choices=sorted(AVATAR_ICONS.keys()),
             avatar_color_choices=AVATAR_COLORS,

@@ -5,6 +5,7 @@
  * and run json-schema-to-typescript to regenerate this file.
  */
 
+export type BasePath = string;
 export type ActorId = string;
 export type DisplayName = string | null;
 export type Bio = string | null;
@@ -19,6 +20,7 @@ export type HasOwnProfile = boolean;
 export type CurrentActorId = string | null;
 
 export interface ProfilesPageData {
+  base_path: BasePath;
   profiles?: Profiles;
   has_own_profile?: HasOwnProfile;
   current_actor_id?: CurrentActorId;

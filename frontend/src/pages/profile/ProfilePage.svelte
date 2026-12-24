@@ -3,13 +3,14 @@
   import type { ProfilePageData } from "../../page_data/ProfilePageData.types";
 
   const pageData = loadPageData<ProfilePageData>();
+  const basePath = pageData.base_path;
   const profile = pageData.profile;
   const isOwn = pageData.is_own_profile;
   const sections = pageData.sections || [];
 
   const hasAvatar = profile.has_photo || (profile.avatar_icon && profile.avatar_color);
   const avatarUrl = hasAvatar
-    ? `/-/profile/pic/${encodeURIComponent(profile.actor_id)}`
+    ? `${basePath}/-/profile/pic/${encodeURIComponent(profile.actor_id)}`
     : null;
 
   // Dynamically load JS/CSS for each plugin section
@@ -49,7 +50,7 @@
       </div>
     </div>
     {#if isOwn}
-      <a href="/-/user-profile/edit" class="edit-btn">Edit profile</a>
+      <a href="{basePath}/-/user-profile/edit" class="edit-btn">Edit profile</a>
     {/if}
   </div>
 
@@ -85,7 +86,7 @@
   {/if}
 
   <div class="actions">
-    <a href="/-/profiles/" class="link">All profiles</a>
+    <a href="{basePath}/-/profiles/" class="link">All profiles</a>
   </div>
 </main>
 

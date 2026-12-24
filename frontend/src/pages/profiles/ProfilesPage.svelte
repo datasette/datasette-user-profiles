@@ -3,6 +3,7 @@
   import type { ProfilesPageData } from "../../page_data/ProfilesPageData.types";
 
   const pageData = loadPageData<ProfilesPageData>();
+  const basePath = pageData.base_path;
   const profiles = pageData.profiles ?? [];
 </script>
 
@@ -15,11 +16,11 @@
     <ul class="profile-list">
       {#each profiles as profile}
         <li class="profile-card">
-          <a href="/-/profile/{encodeURIComponent(profile.actor_id)}" class="profile-link">
+          <a href="{basePath}/-/profile/{encodeURIComponent(profile.actor_id)}" class="profile-link">
             <div class="avatar">
               {#if profile.has_photo || (profile.avatar_icon && profile.avatar_color)}
                 <img
-                  src="/-/profile/pic/{encodeURIComponent(profile.actor_id)}"
+                  src="{basePath}/-/profile/pic/{encodeURIComponent(profile.actor_id)}"
                   alt={profile.display_name || profile.actor_id}
                   class="avatar-img"
                 />
@@ -40,7 +41,7 @@
             </div>
           </a>
           {#if profile.actor_id === pageData.current_actor_id}
-            <a href="/-/user-profile/edit" class="edit-link">edit</a>
+            <a href="{basePath}/-/user-profile/edit" class="edit-link">edit</a>
           {/if}
         </li>
       {/each}
@@ -48,7 +49,7 @@
   {/if}
 
   {#if !pageData.has_own_profile}
-    <p class="create-prompt"><a href="/-/user-profile/edit">Create your profile</a></p>
+    <p class="create-prompt"><a href="{basePath}/-/user-profile/edit">Create your profile</a></p>
   {/if}
 </main>
 

@@ -5,6 +5,7 @@
  * and run json-schema-to-typescript to regenerate this file.
  */
 
+export type BasePath = string;
 export type ActorId = string;
 export type DisplayName = string | null;
 export type Bio = string | null;
@@ -17,6 +18,7 @@ export type UpdatedAt = string | null;
 export type AvatarIconChoices = string[];
 
 export interface EditProfilePageData {
+  base_path: BasePath;
   profile: UserProfile;
   avatar_icon_choices?: AvatarIconChoices;
   avatar_color_choices?: AvatarColorChoices;
